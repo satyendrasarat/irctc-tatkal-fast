@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+*.log
+config.json
+.env
+.license.cache
+*.png
+*.html
+GADAR_Files/
+.chrome-profile/
