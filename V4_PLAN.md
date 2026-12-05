@@ -111,6 +111,13 @@ flowchart TD
 * [ ] **Mock High-Load Regression Tests**: Expand `tests/` with simulated `HTTP 511`, `HTTP 503`, `errorIndex: "50074"`, and `HTTP 401` responses for Steps 3, 5, and 6, plus clock-sync high-RTT rejection tests.
 * [ ] **Step-by-Step Timing Dashboard**: Highlight step durations + `CLOCK_SYNC` drift in the Dashboard waterfall after each run.
 
+### Phase 6 — Distribution, Auto-Update & Security Hardening
+* [x] **Spaceless GitHub Release Artifact (`electron-builder.json`)**: `artifactName: "IRCTC-Tatkal-Fast-Setup-${version}.${ext}"` prevents GitHub Releases from rewriting spaces to dots (404 fix) and keeps `latest.yml` + `.blockmap` aligned.
+* [x] **Updater Error Handling (`updater.ts`)**: Catch `res.downloadPromise` rejections cleanly so failed update checks never trigger unhandled rejection logs.
+* [ ] **Strip Source Maps & Type Maps from `app.asar`**: Exclude `!dist/**/*.map`, `!dist/**/*.d.ts*`, and `!dist/probe.*` in `electron-builder.json` so original symbol names and type definitions are not exposed in `app.asar`.
+* [ ] **Remove Default `licenseKey` for Customer Builds**: Clear `licenseKey: ''` in `src/config/default-config.ts` (currently `'sarat'`) before public/commercial distribution so new users are always prompted for their own key.
+* [ ] **HMAC-Verify Offline `.license.cache`**: Sign and verify `licenseKey + hwid + lastVerifiedAt` inside `.license.cache` (and store in Electron `userData` when `cwd` is read-only) so 24h offline grace cannot be trivially edited.
+
 ---
 
 ## 📝 Live Learnings Log (Chronological)
@@ -123,6 +130,7 @@ flowchart TD
 | **2026-12-05** | IRCTC UI Header Check (`15:46`) | `<app-header>` visual clock showed 7–8s fast vs CRIS backend `timeStamp` / `IRCTC + NTP`. | Never sync to `<app-header>` DOM text; use `IRCTC + NTP`. |
 | **2026-12-05** | Non-Peak Full Runs (`15:36`, `15:42`) | Step 5 took `43.4s` & `44.2s` due to IRCTC's client-side `div.dimmer` dwell before `allLapAvlFareEnq/Y` (`700–729ms`); Step 8 (`IRCTC e-Wallet`) stalled on `bkgPaymentOptions`. | Keep `waitForDimmer()`; inspect `payment-card.html` and add 4s e-Wallet modal/failover detection. |
 | **2026-12-05** | Packaged Electron `.exe` Diagnosis (`16:28–16:37`) | Installed Electron app failed login (`Username field not found`) because `javascript-obfuscator` `stringArray`/`controlFlowFlattening` moved strings/helpers into outer `_0x` module scope, throwing `ReferenceError` inside Chrome `page.evaluate()`. Also `resetAndRestartBrowser()` cleared `busyLabel` via `cancelAll()` too late. | Keep `stringArray: false` & `controlFlowFlattening: false` in `compile-bytecode.js` for DOM/Playwright files; fix `resetAndRestartBrowser()` lock order. |
+| **2026-12-05** | GitHub Auto-Update & Final Security Audit (`17:03–17:25`) | GitHub converts spaces in uploaded `.exe` names to `.` (causing 404 when `latest.yml` had hyphens), and `downloadPromise` needed `.catch()`. Audit of `app.asar` confirmed 21 core `.jsc` bytecode files & zero personal creds, but flagged `.js.map`/`.d.ts.map` in `app.asar`, default `licenseKey: 'sarat'`, and plain JSON `.license.cache`. | Use spaceless `artifactName` (`IRCTC-Tatkal-Fast-Setup-${version}.${ext}`); never hand-edit `latest.yml`. Implement Phase 6 hardening before public/commercial distribution. |
 
 ---
 
