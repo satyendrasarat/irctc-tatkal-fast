@@ -1,0 +1,57 @@
+{
+  "name": "irctc-tatkal-fast",
+  "version": "1.0.0",
+  "description": "Blazing fast IRCTC Tatkal reservation system",
+  "main": "dist/desktop/main.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/main/index.ts",
+    "start": "ts-node src/main/index.ts",
+    "ui": "ts-node src/main/index.ts ui",
+    "start:engine": "ts-node src/engine/pipeline.ts",
+    "desktop": "tsc && electron dist/desktop/main.js",
+    "desktop:build": "tsc && node scripts/compile-bytecode.js",
+    "desktop:dist": "tsc && node scripts/compile-bytecode.js && electron-builder --win",
+    "desktop:release": "tsc && node scripts/compile-bytecode.js && electron-builder --win --publish always",
+    "chrome": "node tools/open-chrome.js",
+    "test": "jest",
+    "test:booknow": "ts-node tests/booknow.mock.ts",
+    "clasp:login": "clasp login",
+    "clasp:create": "clasp create --type sheets --title \"IRCTC Tatkal Fast V3 License Server\" --rootDir ./apps-script",
+    "clasp:push": "clasp push",
+    "clasp:deploy": "clasp deploy --description \"V3 License Server Production\"",
+    "clasp:open": "clasp open",
+    "install:browsers": "npx playwright install chromium"
+  },
+  "keywords": [
+    "irctc",
+    "tatkal",
+    "automation"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bytenode": "^2.1.0",
+    "dotenv": "^16.4.7",
+    "electron-updater": "^6.8.11",
+    "got": "^11.8.6",
+    "playwright": "^1.50.1",
+    "playwright-extra": "^4.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2",
+    "tesseract.js": "^5.1.1",
+    "winston": "^3.17.0"
+  },
+  "devDependencies": {
+    "@google/clasp": "^3.4.1",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.10.5",
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
+    "javascript-obfuscator": "^5.10.1",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.3"
+  }
+}

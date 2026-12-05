@@ -5,7 +5,17 @@ release/
 config.json
 .env
 .license.cache
+.flow-manifest.cache.json
 *.png
 *.html
+*.apk
+*.pcapng
+*.jsonl
+eng.traineddata
+tessdata/
 GADAR_Files/
 .chrome-profile/
+Ocean-1.0.4/
+TATA-PRO-BOOSTER-1.1.11.2-AUTO/
+RANGER_BETAA/
+TatkalPro/

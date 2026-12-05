@@ -63,16 +63,16 @@ IRCTC/
 | Step | Module | Status | Notes |
 | :--- | :--- | :--- | :--- |
 | **Dashboard** | `src/main/dashboard.ts` | ✅ Completed | Web UI active at `http://localhost:3000` with live SSE log streaming |
-| **Pipeline** | `src/engine/pipeline.ts` | ✅ Completed | Orchestrator supporting manual steps, sequential runs, and scheduling |
-| **Step 0: Login** | `steps/00-login.ts` | ✅ Verified | Automated sign-in in the attached Chrome (manual fallback), then a page reload with a 30s header-session poll |
-| **Step 1: Fill Form** | `steps/01-fill-form.ts` | ✅ Verified | Origin, destination, date (Angular-setter fast path with typed fallbacks), class and quota (GENERAL/TATKAL) with post-select verification |
-| **Step 2: Search** | `steps/02-search.ts` | ✅ Verified | Submits the search query, clears blocking dialogs and awaits the train list |
-| **Step 3: Book Now** | `steps/03-book-now.ts` | ✅ Verified | Selects the journey date + class on the train card, accepts waitlist/confirm prompts (DOM and native), then opens the passenger page; dumps `booknow-card.html` if it stalls |
-| **Step 4: Passengers** | `steps/04-passengers.ts` | ✅ Verified | Name (autocomplete), age, gender, nationality, berth and mobile, then reads every value back |
-| **Step 5: Review** | `steps/05-next.ts` | ✅ Verified | Selects **Pay through BHIM/UPI**, clicks the visible Continue and waits for the review page |
-| **Step 6: Review Continue** | `steps/06-review.ts` | ✅ Verified | Clicks the **review page's own** Continue button (`button.train_Search`) and waits up to 60s for payment page. Includes automatic fallback to solve Step 7 Captcha if rendered |
-| **Step 7: Review Captcha** | `steps/07-captcha.ts` | 🔄 TATKAL only | Fills the review captcha (OCR); does **not** click Continue — Step 6 does that. Exempt from Guardrail gating |
-| **Step 8: Payment** | `steps/08-payment.ts` | ✅ Verified | Selects **BHIM / UPI / USSD** or **IRCTC iPay** gateway, handles dynamic QR loading, detects transaction refusals |
+| **Pipeline** | `src/engine/pipeline.ts` | ✅ Completed | Isolated Tatkal (`0 ➔ 1 ➔ 2 ➔ 3 ➔ 4 ➔ 5 ➔ 7 ➔ 6 ➔ 8`) and General flows |
+| **Step 0: Login** | `steps/00-login.ts` | ✅ Verified (~8.7s) | Fast-path login via CDP; pre-flight modal check capped at 200ms; session verified in header without reload |
+| **Step 1: Fill Form** | `steps/01-fill-form.ts` | ✅ Verified (~7.6s) | Origin, destination, date, class and quota (GENERAL/TATKAL) with post-select verification; leaves All Classes for Tatkal to prevent Akamai 403 |
+| **Step 2: Search** | `steps/02-search.ts` | ✅ Verified (1.8s–2.1s) | Submits search query, clears blocking dialogs, awaits train list via `altAvlEnq` (95ms) |
+| **Step 3: Book Now** | `steps/03-book-now.ts` | ✅ Verified (2.4s) | Instant seat check on train card, filters out `chrome://` auxiliary tabs, caps popup load state to 800ms, and polls `/psgninput` |
+| **Step 4: Passengers** | `steps/04-passengers.ts` | ✅ Verified (3.4s) | Multi-row expansion, native prototype setter injection, row-scoped `Tab` commits without global autocomplete cross-contamination, and strict config-matching post-fill check |
+| **Step 5: Review** | `steps/05-next.ts` | ✅ Verified (⚡ 2.84s) | Unblocks travel insurance & loyalty skip, fires single trusted CDP click, adaptive dispatch patience (3.2s–3.6s), 50ms prompt catcher for Waitlist `WL` warnings, and 1800ms surge backoff |
+| **Step 6: Review Continue** | `steps/06-review.ts` | ✅ Verified (3.3s–5.1s) | Clicks review page Continue button (`button.train_Search`), clears route changes in 300ms, and dispatches `addonServices` to payment |
+| **Step 7: Review Captcha** | `steps/07-captcha.ts` | 🔄 TATKAL only (41ms) | Auto-detects if captcha input is present; completes in 41ms if none required |
+| **Step 8: Payment** | `steps/08-payment.ts` | ✅ Verified | Direct selection of **IRCTC e-Wallet (Instant Payment)** or **IRCTC iPay UPI QR** (Bank ID 167); handles dynamic QR render and detects zero balance |
 
 ---
 
@@ -208,12 +208,16 @@ launches to keep the profile between restarts.
 
 ### 🛂 Steps 4–5 (passengers → payment mode)
 
-- **Step 4** fills `app-passenger` rows: name through the
-  `p-autocomplete[formcontrolname="passengerName"]` input (Escape closes the
-  suggestion list), age, gender/nationality/berth in their native `<select>`
-  elements, and the contact mobile. It reads every field back and logs
-  `Passenger 1 → {…}`; an empty name or age aborts the step.
-- **Step 5** selects the target Payment Mode (`paymentType="1"` for `IPAY_UPI` or `paymentType="2"` for `PAYTM_UPI`) and clicks the visible desktop Continue button (`button[2]` via `//*[@id="psgn-form"]/form/div/div[1]/div[16]/div/button[2]` or `#psgn-form button.train_Search.btnDefault`), avoiding the hidden mobile duplicate (`mob-bot-btn`). It waits up to 90s for the review page, auto-accepts confirmation prompts, and logs IRCTC's `/nget/error` session screen if invalidated.
+- **Step 4** fills `app-passenger` rows with row isolation:
+  - Injects Name, Age, Gender, Nationality, Berth Preference, and Mobile Number using high-speed native prototype setters.
+  - Commits each row individually via focused `Tab` dispatch. **Crucial Architectural Rule:** Avoids global queries on `.ui-autocomplete-panel li` to prevent PrimeNG from cross-contaminating or overwriting Row 2 with Row 1's profile.
+  - Immediately hides suggestion overlays via `display: none` and `Escape`.
+  - Runs a post-injection sanity check (`validationCheck`) comparing all rows against `config.passengers[i].name` and `age`, triggering `fallbackFillPassenger` automatically if any value was reset.
+- **Step 5** selects the target Payment Mode (`paymentType="1"` for `IRCTC_EWALLET` / `IPAY_UPI` or `paymentType="2"` for `PAYTM_UPI`) and advances to the review page:
+  - Pre-unblocks travel insurance (`No`), loyalty card skip, and optional confirm berths preference.
+  - Centers the desktop Continue button in the viewport (preventing 105px sticky header occlusion) and fires a primary trusted CDP click.
+  - Employs **adaptive dispatch patience** (3.2s–3.6s on Attempts 1 & 2) so Angular's form validation isn't cut off prematurely, with 50ms affirmative prompt acceptance for Waitlist (`WL`) notices.
+  - Maintains an **1,800ms surge backoff** for IRCTC error `50074` / High Load toast demolition. Once HTTP 200 is confirmed on `/allLapAvlFareEnq/Y`, it halts retries immediately and transitions to `/reviewBooking` in **<3 seconds**.
 
 ### 🌐 Browser (`browser`)
 
