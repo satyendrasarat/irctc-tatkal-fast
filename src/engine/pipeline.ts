@@ -554,47 +554,50 @@ export class BookingPipeline {
      */
     async resetAndRestartBrowser(): Promise<void> {
         logger.section('Reset & Restart Browser');
-        this.busyLabel = 'restarting browser';
         this.cancelAll();
         this.resetStepStates();
-
-        // Remove old QR and step screenshots from disk
-        try {
-            const qrFile = path.join(process.cwd(), 'qr_payment.png');
-            if (fs.existsSync(qrFile)) fs.unlinkSync(qrFile);
-            const shot8 = path.join(process.cwd(), 'screenshot_step8.png');
-            if (fs.existsSync(shot8)) fs.unlinkSync(shot8);
-        } catch {}
+        this.busyLabel = 'restarting browser';
 
         try {
-            // Gracefully tell Chrome to close via CDP if connected
-            if (this.browser) {
-                try {
-                    const session = await this.browser.newBrowserCDPSession().catch(() => null);
-                    if (session) await session.send('Browser.close').catch(() => {});
-                } catch {}
-                await this.browser.close().catch(() => {});
-            }
-        } catch {}
+            // Remove old QR and step screenshots from disk
+            try {
+                const qrFile = path.join(process.cwd(), 'qr_payment.png');
+                if (fs.existsSync(qrFile)) fs.unlinkSync(qrFile);
+                const shot8 = path.join(process.cwd(), 'screenshot_step8.png');
+                if (fs.existsSync(shot8)) fs.unlinkSync(shot8);
+            } catch {}
 
-        this.page = null;
-        this.context = null;
-        this.browser = null;
-        this.diagnosedPages = new WeakSet();
+            try {
+                // Gracefully tell Chrome to close via CDP if connected
+                if (this.browser) {
+                    try {
+                        const session = await this.browser.newBrowserCDPSession().catch(() => null);
+                        if (session) await session.send('Browser.close').catch(() => {});
+                    } catch {}
+                    await this.browser.close().catch(() => {});
+                }
+            } catch {}
 
-        const cdpUrl = (this.config.browser.cdpUrl || '').trim();
-        const port = Number(new URL(cdpUrl || 'http://127.0.0.1:9222').port) || 9222;
+            this.page = null;
+            this.context = null;
+            this.browser = null;
+            this.diagnosedPages = new WeakSet();
 
-        // Force kill any lingering chrome processes holding port 9222
-        await killChromeOnPort(port);
+            const cdpUrl = (this.config.browser.cdpUrl || '').trim();
+            const port = Number(new URL(cdpUrl || 'http://127.0.0.1:9222').port) || 9222;
 
-        // Sleep briefly for OS file locks on profile to clear
-        await new Promise(r => setTimeout(r, 800));
+            // Force kill any lingering chrome processes holding port 9222
+            await killChromeOnPort(port);
 
-        // Start fresh Chrome and initialize
-        await this.init();
-        logger.info('PIPELINE', '🌐 Fresh browser opened at IRCTC train-search. Ready for new booking!');
-        this.busyLabel = null;
+            // Sleep briefly for OS file locks on profile to clear
+            await new Promise(r => setTimeout(r, 800));
+
+            // Start fresh Chrome and initialize
+            await this.init();
+            logger.info('PIPELINE', '🌐 Fresh browser opened at IRCTC train-search. Ready for new booking!');
+        } finally {
+            this.busyLabel = null;
+        }
     }
 
     /**

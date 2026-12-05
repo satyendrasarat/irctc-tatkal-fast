@@ -122,6 +122,7 @@ flowchart TD
 | **2026-12-05** | Clock Sync Upgrade (`15:40–15:43`) | Launch NTP (`-373ms`) matched live `IRCTC + NTP` (`-360ms`) within 13 ms; `newandalerts (1217ms)` briefly caused `-1417ms` spike. | Add `rtt <= 600ms` + `>= 2` sample filter in `clock-sync.ts`. |
 | **2026-12-05** | IRCTC UI Header Check (`15:46`) | `<app-header>` visual clock showed 7–8s fast vs CRIS backend `timeStamp` / `IRCTC + NTP`. | Never sync to `<app-header>` DOM text; use `IRCTC + NTP`. |
 | **2026-12-05** | Non-Peak Full Runs (`15:36`, `15:42`) | Step 5 took `43.4s` & `44.2s` due to IRCTC's client-side `div.dimmer` dwell before `allLapAvlFareEnq/Y` (`700–729ms`); Step 8 (`IRCTC e-Wallet`) stalled on `bkgPaymentOptions`. | Keep `waitForDimmer()`; inspect `payment-card.html` and add 4s e-Wallet modal/failover detection. |
+| **2026-12-05** | Packaged Electron `.exe` Diagnosis (`16:28–16:37`) | Installed Electron app failed login (`Username field not found`) because `javascript-obfuscator` `stringArray`/`controlFlowFlattening` moved strings/helpers into outer `_0x` module scope, throwing `ReferenceError` inside Chrome `page.evaluate()`. Also `resetAndRestartBrowser()` cleared `busyLabel` via `cancelAll()` too late. | Keep `stringArray: false` & `controlFlowFlattening: false` in `compile-bytecode.js` for DOM/Playwright files; fix `resetAndRestartBrowser()` lock order. |
 
 ---
 

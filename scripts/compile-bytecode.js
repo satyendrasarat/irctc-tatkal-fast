@@ -126,12 +126,17 @@ async function protectProject() {
 
                     const obfuscationResult = JavaScriptObfuscator.obfuscate(rawCode, {
                         compact: true,
-                        controlFlowFlattening: true,
-                        controlFlowFlatteningThreshold: 0.6,
+                        // CRITICAL: Playwright serializes page.evaluate() callbacks via fn.toString() into Chrome.
+                        // stringArray / controlFlowFlattening move strings/helpers into outer module scope (_0x...),
+                        // which causes ReferenceError inside Chrome's window context! Keep all functions self-contained.
+                        controlFlowFlattening: false,
                         deadCodeInjection: false,
-                        stringArray: true,
-                        stringArrayEncoding: ['base64'],
-                        stringArrayThreshold: 0.8,
+                        stringArray: false,
+                        splitStrings: true,
+                        splitStringsChunkLength: 5,
+                        numbersToExpressions: true,
+                        simplify: true,
+                        identifierNamesGenerator: 'hexadecimal',
                         transformObjectKeys: false, // Critical: preserves HTML/DOM property mapping
                         renameGlobals: false,       // Critical: preserves exports and Playwright bindings
                     });
