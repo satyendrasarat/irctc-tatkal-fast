@@ -32,6 +32,7 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "IRCTC Tatkal Fast V3"
+    "shortcutName": "IRCTC Tatkal Fast V3",
+    "artifactName": "IRCTC-Tatkal-Fast-Setup-${version}.${ext}"
   }
 }

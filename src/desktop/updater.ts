@@ -43,8 +43,16 @@ export function setupAutoUpdater(): void {
 
     // Check for updates shortly after launch (2 seconds delay to allow window to render)
     setTimeout(() => {
-        autoUpdater.checkForUpdatesAndNotify().catch((err) => {
-            logger.warn('UPDATER', `Auto-updater start check note: ${err.message}`);
-        });
+        autoUpdater.checkForUpdatesAndNotify()
+            .then((res) => {
+                if (res?.downloadPromise) {
+                    res.downloadPromise.catch((err) => {
+                        logger.warn('UPDATER', `Auto-updater download note: ${err.message}`);
+                    });
+                }
+            })
+            .catch((err) => {
+                logger.warn('UPDATER', `Auto-updater start check note: ${err.message}`);
+            });
     }, 2000);
 }

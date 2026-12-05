@@ -1,6 +1,6 @@
 {
   "name": "irctc-tatkal-fast",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Blazing fast IRCTC Tatkal reservation system",
   "main": "dist/desktop/main.js",
   "scripts": {
