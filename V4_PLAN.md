@@ -117,6 +117,7 @@ flowchart TD
 * [ ] **Strip Source Maps & Type Maps from `app.asar`**: Exclude `!dist/**/*.map`, `!dist/**/*.d.ts*`, and `!dist/probe.*` in `electron-builder.json` so original symbol names and type definitions are not exposed in `app.asar`.
 * [ ] **Remove Default `licenseKey` for Customer Builds**: Clear `licenseKey: ''` in `src/config/default-config.ts` (currently `'sarat'`) before public/commercial distribution so new users are always prompted for their own key.
 * [ ] **HMAC-Verify Offline `.license.cache`**: Sign and verify `licenseKey + hwid + lastVerifiedAt` inside `.license.cache` (and store in Electron `userData` when `cwd` is read-only) so 24h offline grace cannot be trivially edited.
+* [ ] **Multi-Device `MaxDevices` Enforcement in GAS (`apps-script/Code.js`)**: Update `handleVerify()` so `BoundHWID` supports up to `MaxDevices` comma-separated HWIDs on one row (or scans duplicate key rows for matching/blank HWID) and deploy via `clasp` (no `.exe` rebuild required).
 
 ---
 
@@ -131,6 +132,7 @@ flowchart TD
 | **2026-12-05** | Non-Peak Full Runs (`15:36`, `15:42`) | Step 5 took `43.4s` & `44.2s` due to IRCTC's client-side `div.dimmer` dwell before `allLapAvlFareEnq/Y` (`700–729ms`); Step 8 (`IRCTC e-Wallet`) stalled on `bkgPaymentOptions`. | Keep `waitForDimmer()`; inspect `payment-card.html` and add 4s e-Wallet modal/failover detection. |
 | **2026-12-05** | Packaged Electron `.exe` Diagnosis (`16:28–16:37`) | Installed Electron app failed login (`Username field not found`) because `javascript-obfuscator` `stringArray`/`controlFlowFlattening` moved strings/helpers into outer `_0x` module scope, throwing `ReferenceError` inside Chrome `page.evaluate()`. Also `resetAndRestartBrowser()` cleared `busyLabel` via `cancelAll()` too late. | Keep `stringArray: false` & `controlFlowFlattening: false` in `compile-bytecode.js` for DOM/Playwright files; fix `resetAndRestartBrowser()` lock order. |
 | **2026-12-05** | GitHub Auto-Update & Final Security Audit (`17:03–17:25`) | GitHub converts spaces in uploaded `.exe` names to `.` (causing 404 when `latest.yml` had hyphens), and `downloadPromise` needed `.catch()`. Audit of `app.asar` confirmed 21 core `.jsc` bytecode files & zero personal creds, but flagged `.js.map`/`.d.ts.map` in `app.asar`, default `licenseKey: 'sarat'`, and plain JSON `.license.cache`. | Use spaceless `artifactName` (`IRCTC-Tatkal-Fast-Setup-${version}.${ext}`); never hand-edit `latest.yml`. Implement Phase 6 hardening before public/commercial distribution. |
+| **2026-12-05** | GAS Sheet Multi-Device Check (`17:38`) | `apps-script/Code.js` breaks on the first matching `LicenseKey` row and ignores `MaxDevices`, checking `boundHwid !== hwid` as a single string—so duplicate `sarat` rows or `MaxDevices = 10` still reject a 2nd PC with `HWID_MISMATCH`. | Until `Code.js` is updated via `clasp`, use unique keys (`sarat1`..`sarat10`). Planned Phase 6 update: support comma-separated HWIDs up to `MaxDevices` in `Code.js`. |
 
 ---
 
